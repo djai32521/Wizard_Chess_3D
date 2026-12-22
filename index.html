@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>마법사 체스 3D — Google AI Studio(Gemini) 해설이 있는 고딕 성당 3D 체스</title>
+<meta name="description" content="고딕 성당 안에서 조각된 돌 기물로 두는 무료 3D 체스. 잡힌 기물은 산산이 부서지고, 브라우저 안의 체스 AI와 1인용으로 대국하며, Gemini 마법사가 수마다 해설해 줍니다. 설치 없이 웹에서 바로 플레이.">
+<meta name="keywords" content="3D 체스, 체스 게임, 웹 체스, 체스 AI, 마법사 체스, Three.js, Google AI Studio, Gemini API, wizard chess, 3D chess">
+<link rel="canonical" href="https://djai32521.github.io/Wizard_Chess_3D/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="마법사 체스 3D — 부서지는 돌 기물, Gemini 해설">
+<meta property="og:description" content="고딕 성당 3D 체스 · 1인용 AI · 잡히면 부서지는 기물 · Gemini 마법사 해설. 무료, 설치 없음.">
+<meta property="og:url" content="https://djai32521.github.io/Wizard_Chess_3D/">
+<meta property="og:image" content="https://djai32521.github.io/Wizard_Chess_3D/og.png">
+<meta name="theme-color" content="#1a1630">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>♞</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"마법사 체스 3D (Wizard Chess 3D)","url":"https://djai32521.github.io/Wizard_Chess_3D/","applicationCategory":"GameApplication","genre":["Board game","Chess"],"gamePlatform":"Web browser","operatingSystem":"Web","inLanguage":["ko","en"],"offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"Three.js로 만든 고딕 성당 3D 체스. 브라우저 체스 AI와 대국하고 Google Gemini API가 수마다 해설한다."}
+</script>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">♞</span><div><b data-i18n="appName">마법사 체스 3D</b><small data-i18n="tagline">Google AI Studio · Gemini 해설 마법사</small></div></div>
+  <div class="tools">
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="game">
+  <section class="stage" id="stage">
+    <canvas id="c"></canvas>
+    <div class="status" id="status"></div>
+    <div class="evalbar" title="eval"><i id="evalFill"></i></div>
+    <div class="help" data-i18n="help"></div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="promo" id="promo" hidden><b data-i18n="promoTitle">승격할 기물을 고르세요</b><div id="promoBtns"></div></div>
+  </section>
+
+  <aside class="panel">
+    <div class="row btns">
+      <button id="newBtn" class="primary" data-i18n="newGame">새 게임</button>
+      <button id="undoBtn" class="ghost" data-i18n="undo">무르기</button>
+      <button id="hintBtn" class="ghost" data-i18n="hint">마법사의 조언</button>
+      <button id="flipBtn" class="ghost" data-i18n="flip">시점 전환</button>
+    </div>
+    <div class="row sel">
+      <label><span data-i18n="level">난이도</span><select id="levelSel"><option value="1" data-i18n="l1"></option><option value="2" data-i18n="l2"></option><option value="3" data-i18n="l3"></option></select></label>
+      <label><span data-i18n="side">내 진영</span><select id="sideSel"><option value="w" data-i18n="white"></option><option value="b" data-i18n="black"></option></select></label>
+    </div>
+
+    <div class="box">
+      <div class="bh"><h3 data-i18n="commentary">마법사 해설</h3><label class="tg"><input type="checkbox" id="autoCm" checked><span data-i18n="autoComment">수마다 Gemini 해설</span></label></div>
+      <div id="comment" class="comment"></div>
+    </div>
+    <div class="box">
+      <h3 data-i18n="captured">부서진 기물</h3>
+      <div id="caps" class="caps"></div>
+    </div>
+    <div class="box">
+      <h3 data-i18n="moves">기보</h3>
+      <ol id="moves" class="moves"></ol>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <span data-i18n="foot"></span>
+  <a href="https://github.com/djai32521/Wizard_Chess_3D" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp"></p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span><input id="modelIn" placeholder="gemini-2.5-flash"></label>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
